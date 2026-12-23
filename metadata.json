@@ -1,0 +1,6 @@
+{
+  "name": "GeoPronounce",
+  "description": "Learn to accurately pronounce US cities and states with interactive audio, phonetic guides, and geography practice quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
