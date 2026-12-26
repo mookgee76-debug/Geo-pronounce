@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.AiPronunciationViewModel
 import com.example.ui.AppTab
 import com.example.ui.PronunciationViewModel
 import com.example.ui.components.CityDetailSheet
@@ -73,18 +74,22 @@ import com.example.ui.components.UpgradePaywallSheet
 import com.example.ui.theme.AccentRed
 import com.example.ui.theme.AmberSecondary
 import com.example.ui.theme.MyApplicationTheme
+import com.example.util.configureAppCheck
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: PronunciationViewModel by viewModels()
+    private val aiViewModel: AiPronunciationViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Configure App Check with launch intent before any UI, ViewModel, or Firebase operations
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
 
         setContent {
             MyApplicationTheme {
-                MainAppScreen(viewModel = viewModel)
+                MainAppScreen(viewModel = viewModel, aiViewModel = aiViewModel)
             }
         }
     }
@@ -92,7 +97,10 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainAppScreen(viewModel: PronunciationViewModel) {
+fun MainAppScreen(
+    viewModel: PronunciationViewModel,
+    aiViewModel: AiPronunciationViewModel
+) {
     val currentTab by viewModel.currentTab.collectAsState()
     val isSpeaking by viewModel.ttsEngine.isSpeaking.collectAsState()
     val detailState by viewModel.detailState.collectAsState()
@@ -319,7 +327,10 @@ fun MainAppScreen(viewModel: PronunciationViewModel) {
                     AppTab.TRICKY -> TrickyCitiesScreen(viewModel = viewModel)
                     AppTab.QUIZ -> QuizScreen(viewModel = viewModel)
                     AppTab.FLASHCARDS -> FlashcardsScreen(viewModel = viewModel)
-                    AppTab.CUSTOM -> CustomPronounceScreen(viewModel = viewModel)
+                    AppTab.CUSTOM -> CustomPronounceScreen(
+                        viewModel = viewModel,
+                        aiViewModel = aiViewModel
+                    )
                 }
             }
         }

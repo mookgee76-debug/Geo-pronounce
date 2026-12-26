@@ -22,17 +22,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -53,7 +52,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.AiAnalysisUiState
+import com.example.ui.AiPronunciationViewModel
 import com.example.ui.PronunciationViewModel
+import com.example.ui.components.AiCoachSection
+import com.example.ui.components.AiPronunciationResultSection
 import com.example.ui.theme.AccentGreen
 import kotlin.math.roundToInt
 
@@ -61,6 +64,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CustomPronounceScreen(
     viewModel: PronunciationViewModel,
+    aiViewModel: AiPronunciationViewModel,
     modifier: Modifier = Modifier
 ) {
     val cityInput by viewModel.customCityInput.collectAsState()
@@ -68,6 +72,9 @@ fun CustomPronounceScreen(
     val speechRate by viewModel.customSpeechRate.collectAsState()
     val pitch by viewModel.customPitch.collectAsState()
     val isSpeaking by viewModel.ttsEngine.isSpeaking.collectAsState()
+    val analysisState by aiViewModel.analysisState.collectAsState()
+    val coachState by aiViewModel.coachState.collectAsState()
+    val coachQuestion by aiViewModel.coachQuestion.collectAsState()
 
     val quickSuggestions = listOf(
         "Kalamazoo" to "Michigan",
@@ -313,7 +320,7 @@ fun CustomPronounceScreen(
             )
         ) {
             Icon(
-                imageVector = Icons.Filled.VolumeUp,
+                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                 contentDescription = null,
                 modifier = Modifier.size(24.dp)
             )
@@ -323,5 +330,64 @@ fun CustomPronounceScreen(
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Gemini AI Breakdown Button
+        FilledTonalButton(
+            onClick = { aiViewModel.analyzePlace(cityInput, stateInput) },
+            enabled = analysisState !is AiAnalysisUiState.Loading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .testTag("ai_analyze_btn"),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (analysisState is AiAnalysisUiState.Loading) {
+                    "Analyzing with Gemini AI..."
+                } else {
+                    "Analyze with Gemini AI"
+                },
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // AI Analysis Result Card
+        AiPronunciationResultSection(
+            state = analysisState,
+            onRetry = { aiViewModel.analyzePlace(cityInput, stateInput) },
+            onPlayAnalysisAudio = { analysis ->
+                viewModel.playAudio(
+                    "${analysis.placeName}, ${analysis.stateLabel}",
+                    rateOverride = speechRate
+                )
+            },
+            onPlaySlowAudio = { analysis ->
+                viewModel.playSlowAudio("${analysis.placeName}, ${analysis.stateLabel}")
+            }
+        )
+
+        if (analysisState !is AiAnalysisUiState.Idle) {
+            Spacer(modifier = Modifier.height(18.dp))
+        }
+
+        // Streaming AI Pronunciation Coach
+        AiCoachSection(
+            questionInput = coachQuestion,
+            coachState = coachState,
+            onQuestionChange = { aiViewModel.setCoachQuestion(it) },
+            onAskCoach = { aiViewModel.askCoach(cityInput, stateInput) }
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
